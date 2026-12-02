@@ -11,7 +11,7 @@ afterEach(async () => {
   for (const close of cleanup.splice(0)) await close()
 })
 
-async function start(model = demoModel) {
+async function start(model: Model = demoModel) {
   const db = new DatabaseSync(':memory:')
   const app = createApp(createAssistant(model, await loadManual()), db)
   const server = app.listen(0, '127.0.0.1')

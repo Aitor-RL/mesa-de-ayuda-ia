@@ -2,6 +2,8 @@
 
 Asistente de soporte interno en español. Responde citando un manual ficticio, pide aclaraciones cuando falta contexto y prepara tickets editables para que una persona los apruebe.
 
+[Abrir la demo interactiva](https://aitor-rl.github.io/mesa-de-ayuda-ia/). Puedes probar una respuesta con fuente, una aclaración y la aprobación de un ticket. La web usa reglas sobre el manual y conserva los tickets en la memoria del navegador durante la visita. La pestaña **Cómo funciona** explica el flujo con Ollama y enlaza a la evaluación.
+
 [Ver el vídeo de 90 segundos](docs/demo.webm) (modo simulado).
 
 ## Probar la demo en Windows

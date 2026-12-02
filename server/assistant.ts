@@ -1,5 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { z } from 'zod'
+import { parseManual } from '../shared/manual'
+import type { Section } from '../shared/manual'
+
+export type { Section } from '../shared/manual'
 
 export const categories = ['accesos', 'vpn', 'equipos', 'otros'] as const
 export const defaultModel = 'qwen2.5:7b'
@@ -21,7 +25,6 @@ const modelOutputSchema = z.object({
   category: z.enum(categories),
   missing: draftSchema.shape.missing,
 })
-export type Section = { id: string; title: string; body: string }
 export type Draft = z.infer<typeof draftSchema>
 export type Model = {
   embed(inputs: string[]): Promise<number[][]>
@@ -30,11 +33,7 @@ export type Model = {
 
 export async function loadManual() {
   const markdown = await readFile(new URL('../manual/soporte.md', import.meta.url), 'utf8')
-  return markdown.split(/^## /m).slice(1).map(block => {
-    const [heading, ...lines] = block.split(/\r?\n/)
-    const [id, title] = heading.split(' | ')
-    return { id, title, body: lines.join('\n').trim() }
-  })
+  return parseManual(markdown)
 }
 
 function cosine(a: number[], b: number[]) {

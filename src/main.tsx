@@ -1,31 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { FormEvent } from 'react'
-import type { Draft, Section } from '../server/assistant'
+import type { Draft } from '../server/assistant'
+import { publicDemo, transport } from './transport'
+import type { Answer, Approval, Ticket } from './transport'
+import { Architecture } from './architecture'
 import './style.css'
 
-type Approval = Draft & { approvalId: string }
-type Ticket = Approval & { createdAt: string }
-type Answer = { kind: 'answer'; text: string; citations: Section[] }
-  | { kind: 'clarify'; text: string }
-  | { kind: 'ticket'; draft: Draft; approvalId: string }
-
 const examples = [
-  '¿Cómo conecto la VPN en un Wi-Fi público?',
-  'La impresora de la oficina deja las páginas en blanco.',
+  { title: 'Consulta con fuente', text: '¿Cómo conecto la VPN en un Wi-Fi público?', icon: '▤' },
+  { title: 'Derivación a soporte', text: 'La impresora de la oficina deja las páginas en blanco.', icon: '▣' },
+  { title: 'Pide aclaración', text: 'No funciona.', icon: '?' },
 ]
 const labels = { accesos: 'Accesos', vpn: 'VPN', equipos: 'Equipos', otros: 'Otros' }
-
-async function api<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch('/api/' + path, body === undefined ? undefined : {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const data = await res.json()
-  if (!res.ok) throw new Error(data.error ?? 'No se pudo completar la solicitud.')
-  return data
-}
 
 function App() {
   const [question, setQuestion] = useState('')
@@ -37,15 +24,16 @@ function App() {
   const [draft, setDraft] = useState<Approval>()
   const [missing, setMissing] = useState('')
   const [tickets, setTickets] = useState<Ticket[]>([])
-  const [tab, setTab] = useState<'chat' | 'tickets'>('chat')
-  const [demo, setDemo] = useState(false)
+  const [tab, setTab] = useState<'chat' | 'tickets' | 'about'>('chat')
+  const [demo, setDemo] = useState(publicDemo)
   const [notice, setNotice] = useState('')
   const [clarification, setClarification] = useState('')
   const latest = useRef<HTMLDivElement>(null)
+  const composer = useRef<HTMLTextAreaElement>(null)
 
   async function loadTickets() {
     try {
-      setTickets(await api<Ticket[]>('tickets'))
+      setTickets(await transport.list())
       setPanelError('')
     } catch {
       setPanelError('No se pudo cargar el panel de soporte.')
@@ -54,7 +42,7 @@ function App() {
 
   useEffect(() => {
     void loadTickets()
-    void api<{ demo: boolean }>('mode').then(mode => setDemo(mode.demo)).catch(() => {})
+    void transport.mode().then(mode => setDemo(mode.demo)).catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -70,7 +58,7 @@ function App() {
     setError('')
     setNotice('')
     try {
-      const result = await api<Answer>('chat', { question: combined })
+      const result = await transport.ask(combined)
       setHistory(items => [...items, { question: input, result }])
       setQuestion('')
       setClarification(result.kind === 'clarify' ? combined : '')
@@ -91,7 +79,7 @@ function App() {
     setSaving(true)
     setError('')
     try {
-      const ticket = await api<Ticket>('tickets', {
+      const ticket = await transport.approve({
         ...draft, missing: missing.split('\n').map(line => line.trim()).filter(Boolean),
       })
       setTickets(items => [ticket, ...items.filter(item => item.approvalId !== ticket.approvalId)])
@@ -104,24 +92,43 @@ function App() {
     }
   }
 
+  function chooseExample(text: string) {
+    setClarification('')
+    setQuestion(text)
+    setError('')
+    composer.current?.focus()
+  }
+
   return <div className="shell">
-    <aside className="sidebar">
-      <div className="brand"><span className="mark" aria-hidden="true">✦</span> Mesa de Ayuda IA</div>
+    <header className="topbar">
+      <button className="brand" onClick={() => setTab('chat')}><span className="mark" aria-hidden="true">✦</span> Mesa de Ayuda IA</button>
       <nav aria-label="Navegación">
         <button aria-pressed={tab === 'chat'} onClick={() => setTab('chat')}>Asistente</button>
         <button aria-pressed={tab === 'tickets'} onClick={() => { setTab('tickets'); void loadTickets() }}>Panel de soporte</button>
+        <button aria-pressed={tab === 'about'} onClick={() => setTab('about')}>Cómo funciona</button>
       </nav>
-      <div className="sidebar-note">Base de conocimiento ficticia</div>
-    </aside>
+      <a className="code-link" href="https://github.com/Aitor-RL/mesa-de-ayuda-ia">GitHub</a>
+    </header>
     <main>
-      {demo && <div className="banner">Modo demo · Respuestas simuladas</div>}
-      {tab === 'chat' ? <>
-        <header><h1>Asistente de soporte</h1><p>Consulta el manual interno o prepara un ticket para el equipo.</p></header>
+      {tab === 'about' ? <Architecture /> : tab === 'chat' ? <>
+        <header className="hero">
+          {demo && <div className="banner">Demo interactiva · Respuestas simuladas</div>}
+          <h1>Soporte interno<span>.</span></h1>
+          <p>Consulta el manual de una empresa ficticia. Si hace falta escalar, revisa y aprueba el borrador antes de crear el ticket.</p>
+        </header>
+        <div className="workspace">
+        <aside className="scenarios" aria-label="Ejemplos de consulta">
+          <h2>Prueba un caso</h2>
+          {examples.map(example => <button className="scenario" key={example.text} disabled={pending || !!draft} onClick={() => chooseExample(example.text)}>
+            <span className="scenario-icon" aria-hidden="true">{example.icon}</span>
+            <span><strong>{example.title}</strong><small>{example.text}</small></span>
+          </button>)}
+          <button className="architecture-link" onClick={() => setTab('about')}>Ver la arquitectura</button>
+        </aside>
         <section className="surface" aria-label="Conversación">
-          {!history.length && <div className="examples">
-            <h2>¿En qué podemos ayudarte?</h2>
-            <div>{examples.map(example => <button key={example} onClick={() => setQuestion(example)}>{example}</button>)}</div>
-          </div>}
+          <div className="chat-heading"><span className="mark" aria-hidden="true">✦</span><div><h2>Asistente</h2><p>Manual de soporte interno</p></div></div>
+          <div className="conversation" aria-live="polite">
+          {!history.length && <div className="welcome"><h2>¿En qué puedo ayudarte?</h2><p>Elige un caso de ejemplo o escribe tu propia consulta.</p></div>}
           {history.map(({ question, result }, index) => <div className="exchange" key={index}>
             <p className="bubble question">{question}</p>
             <div className="bubble response">
@@ -132,6 +139,7 @@ function App() {
             </div>
           </div>)}
           <div ref={latest} />
+          </div>
           {draft && <form className="draft" onSubmit={approve}>
             <h2>Revisar ticket</h2>
             <fieldset disabled={saving}>
@@ -147,13 +155,14 @@ function App() {
           {notice && <p className="notice" role="status">{notice}</p>}
           <form className="composer" onSubmit={ask}>
             <label htmlFor="question">{clarification ? 'Añade la aclaración' : 'Tu consulta'}</label>
-            <div><textarea id="question" rows={2} maxLength={Math.max(0, 2000 - (clarification ? clarification.length + 13 : 0))} placeholder="Describe qué ocurre…" value={question} onChange={event => setQuestion(event.target.value)} disabled={pending || !!draft} />
+            <div><textarea ref={composer} id="question" rows={2} maxLength={Math.max(0, 2000 - (clarification ? clarification.length + 13 : 0))} placeholder="Describe qué ocurre…" value={question} onChange={event => setQuestion(event.target.value)} disabled={pending || !!draft} />
             <button className="primary" disabled={pending || !!draft || !question.trim()}>{pending ? 'Consultando…' : 'Enviar'}</button></div>
             {clarification && <button type="button" onClick={() => setClarification('')}>Iniciar otra consulta</button>}
           </form>
         </section>
+        </div>
       </> : <>
-        <header><h1>Panel de soporte</h1><p>Tickets aprobados desde el asistente.</p></header>
+        <header className="hero"><h1>Panel de soporte<span>.</span></h1><p>{publicDemo ? 'Los tickets de la demo se guardan en memoria hasta que recargas la página.' : 'Tickets aprobados desde el asistente.'}</p></header>
         <section className="surface tickets" aria-label="Tickets aprobados">
           {panelError && <p role="alert" className="error">{panelError}</p>}
           {!panelError && !tickets.length && <p className="empty">Todavía no hay tickets aprobados.</p>}

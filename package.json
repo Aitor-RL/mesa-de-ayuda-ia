@@ -10,6 +10,7 @@
     "dev": "vite --host 127.0.0.1",
     "api": "tsx server/index.ts",
     "build": "tsc --noEmit && vite build",
+    "build:demo": "tsc --noEmit && vite build --mode public-demo --base ./ --outDir dist-demo",
     "start": "tsx server/index.ts",
     "test": "vitest run",
     "evaluate": "tsx scripts/evaluate.ts"

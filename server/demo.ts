@@ -1,22 +1,35 @@
-import type { Model } from './assistant'
+import type { Draft, Model, Section } from './assistant'
 
-const topics = [/wi-?fi|públic/i, /vpn/i, /contraseña/i, /móvil/i, /préstamo/i, /perdido|pérdida/i]
+const examples = [
+  { id: 'vpn-wifi', keywords: /vpn.*(?:wi-?fi|públic|hotel)|(?:wi-?fi|públic|hotel).*vpn/ },
+  { id: 'vpn-error', keywords: /vpn.*(?:estado|servicio)|estado.*vpn/ },
+  { id: 'acceso-clave', keywords: /contraseñ.*(?:olvid|recuper|restablec)|(?:olvid|recuper|restablec).*contraseñ/ },
+  { id: 'equipo-prestamo', keywords: /préstamo|portátil.*prestad/ },
+] as const
 
-export const demoModel: Model = {
-  async embed(inputs) {
-    return inputs.map(input => topics.map(pattern => Number(pattern.test(input))))
+type Decision =
+  | { kind: 'answer'; text: string; citationIds: string[] }
+  | { kind: 'clarify'; text: string }
+  | { kind: 'ticket'; draft: Draft }
+
+export const demoModel = {
+  async embed(inputs: string[]) {
+    return inputs.map(input => examples.map(({ keywords }) => Number(keywords.test(input.toLowerCase()))))
   },
-  async decide(question, sections) {
-    const target = sections.find(section => section.id === 'vpn-wifi')
-    if (/vpn/i.test(question) && /wi-?fi|públic/i.test(question) && target) {
-      return { kind: 'answer', text: target.body, citationIds: [target.id] }
-    }
+  async decide(question: string, sections: Section[]): Promise<Decision> {
+    const normalized = question.toLowerCase()
+    const match = examples.find(item => item.keywords.test(normalized))
+    const target = sections.find(section => section.id === match?.id)
+    if (target) return { kind: 'answer', text: target.body, citationIds: [target.id] }
     if (question.trim().split(/\s+/).length < 4) {
       return { kind: 'clarify', text: '¿Qué estabas intentando hacer y qué ocurrió?' }
     }
+    const category = /vpn/i.test(question) ? 'vpn'
+      : /impresora|portátil|monitor|teclado/i.test(question) ? 'equipos'
+        : /contraseña|cuenta|autenticación/i.test(question) ? 'accesos' : 'otros'
     return { kind: 'ticket', draft: {
-      summary: question.slice(0, 240), category: /impresora|portátil/i.test(question) ? 'equipos' : 'otros',
+      summary: question.slice(0, 240), category,
       missing: ['Hora aproximada de la incidencia', 'Mensaje de error, si aparece'],
     } }
   },
-}
+} satisfies Model
