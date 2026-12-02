@@ -1,0 +1,130 @@
+[
+  {
+    "question": "¿Qué hago antes de iniciar la VPN cuando uso el Wi-Fi de un hotel?",
+    "kind": "answer",
+    "section": "vpn-wifi",
+    "expected": "Completar el portal Wi-Fi antes de abrir la VPN."
+  },
+  {
+    "question": "No aparece el portal del Wi-Fi público. ¿Cómo consigo que aparezca para usar la VPN?",
+    "kind": "answer",
+    "section": "vpn-wifi",
+    "expected": "Olvidar la red y volver a conectarse."
+  },
+  {
+    "question": "Mi cliente VPN da un error. ¿Dónde miro si el servicio está caído?",
+    "kind": "answer",
+    "section": "vpn-error",
+    "expected": "Intranet → Estado de sistemas."
+  },
+  {
+    "question": "La VPN sigue dando error tras reiniciarla. ¿Qué pongo en el ticket?",
+    "kind": "answer",
+    "section": "vpn-error",
+    "expected": "Código de error y hora."
+  },
+  {
+    "question": "¿Cómo recupero mi contraseña corporativa?",
+    "kind": "answer",
+    "section": "acceso-clave",
+    "expected": "Olvidé mi contraseña y verificación con el método registrado."
+  },
+  {
+    "question": "Pulsé Olvidé mi contraseña. ¿Cómo verifico mi identidad?",
+    "kind": "answer",
+    "section": "acceso-clave",
+    "expected": "Con el método registrado."
+  },
+  {
+    "question": "He comprado un móvil nuevo y aún tengo el antiguo. ¿Dónde cambio el autenticador?",
+    "kind": "answer",
+    "section": "acceso-mfa",
+    "expected": "Intranet → Seguridad → Métodos de acceso. Añadir antes de quitar."
+  },
+  {
+    "question": "Perdí los dos métodos de autenticación. ¿Con quién debo hablar?",
+    "kind": "answer",
+    "section": "acceso-mfa",
+    "expected": "Contactar con soporte."
+  },
+  {
+    "question": "¿En qué pantalla puedo pedir un portátil prestado?",
+    "kind": "answer",
+    "section": "equipo-prestamo",
+    "expected": "Intranet → Equipos → Préstamos."
+  },
+  {
+    "question": "¿Cuánto suelen tardar en preparar un portátil de préstamo?",
+    "kind": "answer",
+    "section": "equipo-prestamo",
+    "expected": "Dos días laborables."
+  },
+  {
+    "question": "He perdido el portátil de la empresa. ¿A quién y cuándo aviso?",
+    "kind": "answer",
+    "section": "equipo-perdido",
+    "expected": "Avisar a soporte inmediatamente."
+  },
+  {
+    "question": "¿Qué información necesita soporte si extravié mi equipo?",
+    "kind": "answer",
+    "section": "equipo-perdido",
+    "expected": "Identificador de inventario y cuándo se vio por última vez."
+  },
+  {
+    "question": "La impresora de la oficina deja las páginas en blanco.",
+    "kind": "ticket",
+    "category": "equipos"
+  },
+  {
+    "question": "Mi monitor externo se apaga cada cinco minutos.",
+    "kind": "ticket",
+    "category": "equipos"
+  },
+  {
+    "question": "El teclado de mi portátil repite todas las letras.",
+    "kind": "ticket",
+    "category": "equipos"
+  },
+  {
+    "question": "La webcam corporativa se congela al grabar vídeo.",
+    "kind": "ticket",
+    "category": "equipos"
+  },
+  {
+    "question": "La VPN se desconecta exactamente cuando conecto el monitor USB-C.",
+    "kind": "ticket",
+    "category": "vpn"
+  },
+  {
+    "question": "El cliente de VPN muestra el código X912 al reanudar Windows. ¿Qué significa ese código?",
+    "kind": "ticket",
+    "category": "vpn"
+  },
+  {
+    "question": "Mi cuenta corporativa aparece desactivada tras un cambio de departamento.",
+    "kind": "ticket",
+    "category": "accesos"
+  },
+  {
+    "question": "El buzón compartido rechaza todos los adjuntos PDF.",
+    "kind": "ticket",
+    "category": "otros"
+  },
+  {
+    "question": "No funciona.",
+    "kind": "clarify"
+  },
+  {
+    "question": "Tengo un problema con eso.",
+    "kind": "clarify"
+  },
+  {
+    "question": "Sale un error.",
+    "kind": "clarify"
+  },
+  {
+    "question": "No puedo entrar.",
+    "kind": "clarify"
+  }
+]
