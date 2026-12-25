@@ -12,4 +12,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npm run build:demo
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
       - run: npm test

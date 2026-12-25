@@ -5,6 +5,8 @@ import type { Draft } from '../server/assistant'
 import { publicDemo, transport } from './transport'
 import type { Answer, Approval, Ticket } from './transport'
 import { Architecture } from './architecture'
+import { Manual } from './manual'
+import { prepareTicket } from '../shared/decisions'
 import './style.css'
 
 const examples = [
@@ -16,7 +18,7 @@ const labels = { accesos: 'Accesos', vpn: 'VPN', equipos: 'Equipos', otros: 'Otr
 
 function App() {
   const [question, setQuestion] = useState('')
-  const [history, setHistory] = useState<{ question: string; result: Answer }[]>([])
+  const [history, setHistory] = useState<{ question: string; combined: string; result: Answer }[]>([])
   const [pending, setPending] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -28,6 +30,8 @@ function App() {
   const [demo, setDemo] = useState(publicDemo)
   const [notice, setNotice] = useState('')
   const [clarification, setClarification] = useState('')
+  const [manual, setManual] = useState<string>()
+  const remaining = Math.max(0, 2000 - (clarification ? clarification.length + '\nAclaración: '.length : 0))
   const latest = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
 
@@ -47,11 +51,24 @@ function App() {
 
   useEffect(() => {
     if (history.length) latest.current?.scrollIntoView?.({ block: 'nearest' })
-  }, [history])
+  }, [history, tab])
+
+  function review(approval: Approval) {
+    setDraft(approval)
+    setMissing(approval.missing.join('\n'))
+    setError('')
+    setNotice('')
+  }
+
+  function escalate(input: string, section = '') {
+    const category = section.startsWith('vpn-') ? 'vpn' : section.startsWith('acceso-') ? 'accesos'
+      : section.startsWith('equipo-') ? 'equipos' : 'otros'
+    review({ ...prepareTicket(input, category).draft, approvalId: crypto.randomUUID() })
+  }
 
   async function ask(event: FormEvent) {
     event.preventDefault()
-    if (!question.trim() || pending || draft) return
+    if (!question.trim() || question.length > remaining || pending || draft) return
     const input = question.trim()
     const combined = clarification ? clarification + '\nAclaración: ' + input : input
     setPending(true)
@@ -59,13 +76,10 @@ function App() {
     setNotice('')
     try {
       const result = await transport.ask(combined)
-      setHistory(items => [...items, { question: input, result }])
+      setHistory(items => [...items, { question: input, combined, result }])
       setQuestion('')
       setClarification(result.kind === 'clarify' ? combined : '')
-      if (result.kind === 'ticket') {
-        setDraft({ ...result.draft, approvalId: result.approvalId })
-        setMissing(result.draft.missing.join('\n'))
-      }
+      if (result.kind === 'ticket') review({ ...result.draft, approvalId: result.approvalId })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error de conexión.')
     } finally {
@@ -84,7 +98,8 @@ function App() {
       })
       setTickets(items => [ticket, ...items.filter(item => item.approvalId !== ticket.approvalId)])
       setDraft(undefined)
-      setNotice('Ticket guardado. Puedes consultarlo en el panel de soporte.')
+      setClarification('')
+      setNotice('Ticket guardado.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error de conexión.')
     } finally {
@@ -96,10 +111,12 @@ function App() {
     setClarification('')
     setQuestion(text)
     setError('')
+    setNotice('')
     composer.current?.focus()
   }
 
   return <div className="shell">
+    {manual !== undefined && <Manual selected={manual} onClose={() => setManual(undefined)} />}
     <header className="topbar">
       <button className="brand" onClick={() => setTab('chat')}><span className="mark" aria-hidden="true">✦</span> Mesa de Ayuda IA</button>
       <nav aria-label="Navegación">
@@ -111,10 +128,10 @@ function App() {
     </header>
     <main>
       {tab === 'about' ? <Architecture /> : tab === 'chat' ? <>
-        <header className="hero">
+        <header className="hero intro">
           {demo && <div className="banner">Demo interactiva · Respuestas simuladas</div>}
           <h1>Soporte interno<span>.</span></h1>
-          <p>Consulta el manual de una empresa ficticia. Si hace falta escalar, revisa y aprueba el borrador antes de crear el ticket.</p>
+          <p>Consulta el manual de una empresa ficticia. Si necesitas ayuda de soporte, podrás revisar el ticket antes de aprobarlo.</p>
         </header>
         <div className="workspace">
         <aside className="scenarios" aria-label="Ejemplos de consulta">
@@ -123,19 +140,23 @@ function App() {
             <span className="scenario-icon" aria-hidden="true">{example.icon}</span>
             <span><strong>{example.title}</strong><small>{example.text}</small></span>
           </button>)}
-          <button className="architecture-link" onClick={() => setTab('about')}>Ver la arquitectura</button>
+          <button className="architecture-link" onClick={() => setManual('')}>Consultar el manual ↗</button>
         </aside>
         <section className="surface" aria-label="Conversación">
-          <div className="chat-heading"><span className="mark" aria-hidden="true">✦</span><div><h2>Asistente</h2><p>Manual de soporte interno</p></div></div>
+          <div className="chat-heading"><span className="mark" aria-hidden="true">✦</span><div><h2>Asistente</h2><p>Manual de soporte interno</p></div>
+            {!!history.length && <button disabled={pending || !!draft} onClick={() => { setHistory([]); chooseExample('') }}>Nuevo chat</button>}
+          </div>
           <div className="conversation" aria-live="polite">
           {!history.length && <div className="welcome"><h2>¿En qué puedo ayudarte?</h2><p>Elige un caso de ejemplo o escribe tu propia consulta.</p></div>}
-          {history.map(({ question, result }, index) => <div className="exchange" key={index}>
+          {history.map(({ question, combined, result }, index) => <div className="exchange" key={index}>
             <p className="bubble question">{question}</p>
             <div className="bubble response">
               <strong>Asistente</strong>
               <p>{result.kind === 'ticket' ? 'He preparado un borrador de ticket para soporte.' : result.text}</p>
               {result.kind === 'answer' && result.citations.map(source =>
-                <details key={source.id}><summary>{source.title}</summary><p>{source.body}</p></details>)}
+                <button className="source" key={source.id} onClick={() => setManual(source.id)}>{source.title}</button>)}
+              {(result.kind === 'answer' || clarification) && index === history.length - 1 && !draft && !notice &&
+                <button className="escalate" disabled={pending} onClick={() => escalate(combined, result.kind === 'answer' ? result.citations[0].id : undefined)}>Sigo con el problema · Crear borrador</button>}
             </div>
           </div>)}
           <div ref={latest} />
@@ -143,7 +164,7 @@ function App() {
           {draft && <form className="draft" onSubmit={approve}>
             <h2>Revisar ticket</h2>
             <fieldset disabled={saving}>
-              <label>Resumen<input required maxLength={240} value={draft.summary} onChange={event => setDraft({ ...draft, summary: event.target.value })} /></label>
+              <label>Resumen<input autoFocus required maxLength={240} value={draft.summary} onChange={event => setDraft({ ...draft, summary: event.target.value })} /></label>
               <label>Categoría<select value={draft.category} onChange={event => setDraft({ ...draft, category: event.target.value as Draft['category'] })}>
                 {Object.entries(labels).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
               </select></label>
@@ -152,13 +173,20 @@ function App() {
             </fieldset>
           </form>}
           {error && <p className="error" role="alert">{error}</p>}
-          {notice && <p className="notice" role="status">{notice}</p>}
-          <form className="composer" onSubmit={ask}>
+          {notice && <p className="notice" role="status">{notice} <button onClick={() => setTab('tickets')}>Ver en el panel</button></p>}
+          {!draft && <form className="composer" onSubmit={ask}>
             <label htmlFor="question">{clarification ? 'Añade la aclaración' : 'Tu consulta'}</label>
-            <div><textarea ref={composer} id="question" rows={2} maxLength={Math.max(0, 2000 - (clarification ? clarification.length + 13 : 0))} placeholder="Describe qué ocurre…" value={question} onChange={event => setQuestion(event.target.value)} disabled={pending || !!draft} />
-            <button className="primary" disabled={pending || !!draft || !question.trim()}>{pending ? 'Consultando…' : 'Enviar'}</button></div>
-            {clarification && <button type="button" onClick={() => setClarification('')}>Iniciar otra consulta</button>}
-          </form>
+            <div><textarea ref={composer} id="question" rows={2} maxLength={remaining} placeholder="Describe qué ocurre…" value={question} onChange={event => setQuestion(event.target.value)} disabled={pending || !remaining}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault()
+                  event.currentTarget.form?.requestSubmit()
+                }
+              }} />
+            <button className="primary" disabled={pending || !question.trim() || question.length > remaining}>{pending ? 'Consultando…' : 'Enviar'}</button></div>
+            <small>{!remaining ? 'Has alcanzado el límite de la consulta. Inicia otra para continuar.' : 'Usa datos ficticios. Evita contraseñas y códigos de acceso.'}</small>
+            {clarification && <button type="button" disabled={pending} onClick={() => setClarification('')}>Iniciar otra consulta</button>}
+          </form>}
         </section>
         </div>
       </> : <>

@@ -38,4 +38,4 @@ console.log(JSON.stringify({
   latencyMs: { p50: latencies[Math.ceil(latencies.length * .5) - 1], p95: latencies[Math.ceil(latencies.length * .95) - 1] },
   review: 'Revisar manualmente si cada respuesta coincide con expected y está respaldada por sus citas.',
 }))
-if (totals.answer.pass < 10 || totals.ticket.pass < 7) process.exitCode = 1
+if (totals.answer.pass < 10 || totals.ticket.pass < 7 || totals.clarify.pass < 3) process.exitCode = 1

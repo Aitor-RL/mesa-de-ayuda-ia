@@ -2,9 +2,17 @@
 
 Asistente de soporte interno en español. Responde citando un manual ficticio, pide aclaraciones cuando falta contexto y prepara tickets editables para que una persona los apruebe.
 
-[Abrir la demo interactiva](https://aitor-rl.github.io/mesa-de-ayuda-ia/). Puedes probar una respuesta con fuente, una aclaración y la aprobación de un ticket. La web usa reglas sobre el manual y conserva los tickets en la memoria del navegador durante la visita. La pestaña **Cómo funciona** explica el flujo con Ollama y enlaza a la evaluación.
+**[Abrir la demo interactiva](https://aitor-rl.github.io/mesa-de-ayuda-ia/)** · [Evaluación con Ollama](docs/evaluation.md) · [Vídeo de la primera versión](docs/demo.webm)
 
-[Ver el vídeo de 90 segundos](docs/demo.webm) (modo simulado).
+![Mesa de Ayuda IA con ejemplos de VPN, impresora y petición de aclaración](docs/demo.png)
+
+## Probar el flujo en un minuto
+
+1. Elige **Consulta con fuente** y pulsa **Enviar**. Abre la cita para comparar la respuesta con el manual.
+2. Si el problema continúa, pulsa **Crear borrador**. Revisa el resumen, la categoría y los datos pendientes.
+3. Aprueba el ticket y abre el **Panel de soporte**. También puedes descartarlo sin guardar nada.
+
+La demo pública usa reglas para consultar las seis secciones del manual. Los tickets se pierden al recargar la página. Para probar Qwen y conservar los tickets en SQLite, ejecuta la versión local. Usa solo datos ficticios.
 
 ## Probar la demo en Windows
 
@@ -39,7 +47,9 @@ flowchart LR
   UI[React] --> API[Express y TypeScript]
   Manual[Manual Markdown] --> Index[Índice en memoria]
   API --> Index
-  Index -->|Tres fragmentos| LLM[Ollama]
+  Index -->|Tres fragmentos| Rules[Reglas de soporte]
+  Rules -->|Casos definidos| API
+  Rules -->|Otras consultas| LLM[Qwen con Ollama]
   LLM -->|Decisión validada| API
   API -->|Aprobación humana| DB[(SQLite)]
 ```
@@ -48,7 +58,7 @@ flowchart LR
 - `POST /api/tickets` guarda la versión aprobada. Repetir el mismo identificador devuelve el ticket existente.
 - `GET /api/tickets` lista los tickets aprobados del panel.
 
-El backend comprueba que las citas pertenezcan al contexto recuperado. Determinar si una cita respalda toda la respuesta forma parte de la revisión de calidad.
+El modelo selecciona una sección del manual, una aclaración o una categoría de ticket. La API valida la decisión con Zod y muestra el texto original de la sección. El resumen del borrador conserva hasta 240 caracteres de la consulta y se puede editar antes de aprobarlo.
 
 ## Pruebas y evaluación
 
@@ -59,9 +69,11 @@ npm.cmd run --silent evaluate
 
 Las pruebas de integración usan un modelo simulado y se ejecutan en GitHub Actions. La evaluación requiere Ollama con ambos modelos descargados. Produce una línea JSON por consulta y un resumen con latencia p50 y p95. Incluye 12 respuestas documentadas, 8 derivaciones y 4 aclaraciones.
 
-La comprobación automática valida el tipo de respuesta, la sección esperada o la categoría del ticket. Para validar la calidad semántica, compara las respuestas con `expected` y los textos citados. El objetivo inicial es 10 respuestas correctas de 12 y 7 derivaciones correctas de 8.
+El sistema local acertó 23 de los 24 casos de desarrollo. La [evaluación](docs/evaluation.md) incluye el registro completo, el caso pendiente y las limitaciones de la medición.
 
-[Resultados de la evaluación](docs/evaluation.md)
+## Publicar en GitHub Pages
+
+Al subir cambios a `main`, [GitHub Actions](.github/workflows/pages.yml) ejecuta las pruebas y compila la demo estática. Solo publica el contenido de `dist-demo/`. Para revisar la misma compilación en local, ejecuta `npm.cmd run build:demo` y después `npx.cmd vite preview --outDir dist-demo`.
 
 ## Desarrollo
 

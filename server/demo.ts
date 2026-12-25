@@ -1,35 +1,39 @@
-import type { Draft, Model, Section } from './assistant'
+import type { Model, Section } from './assistant'
+import { answerFrom, clarify, prepareTicket } from '../shared/decisions'
+import { categoryOf, normalize, triage } from '../shared/triage'
 
-const examples = [
-  { id: 'vpn-wifi', keywords: /vpn.*(?:wi-?fi|públic|hotel)|(?:wi-?fi|públic|hotel).*vpn/ },
-  { id: 'vpn-error', keywords: /vpn.*(?:estado|servicio)|estado.*vpn/ },
-  { id: 'acceso-clave', keywords: /contraseñ.*(?:olvid|recuper|restablec)|(?:olvid|recuper|restablec).*contraseñ/ },
-  { id: 'equipo-prestamo', keywords: /préstamo|portátil.*prestad/ },
+const topics = [
+  { id: 'vpn-wifi', terms: [/vpn|portal/, /wi[ -]?fi|publica?|hotel/] },
+  { id: 'vpn-error', terms: [/vpn/, /estado|servicio|error|no (?:se )?conecta|reinici|caid/] },
+  { id: 'acceso-clave', terms: [/contrasena|\bclave\b/, /olvid|recuper|restablec|reset/] },
+  { id: 'acceso-mfa', terms: [/autentic|metodos? de acceso|\bmfa\b|doble factor/, /movil|telefono|cambi|perd|nuevo|anadir|quit/] },
+  { id: 'equipo-perdido', terms: [/portatil|equipo|ordenador/, /perd(?:i|er)|extravi|robaron|robado/] },
+  { id: 'equipo-prestamo', terms: [/portatil|equipo|ordenador/, /presta/] },
 ] as const
 
-type Decision =
-  | { kind: 'answer'; text: string; citationIds: string[] }
-  | { kind: 'clarify'; text: string }
-  | { kind: 'ticket'; draft: Draft }
+function matchTopic(input: string) {
+  return topics.find(topic => topic.terms.every(term => term.test(input)))
+}
 
 export const demoModel = {
   async embed(inputs: string[]) {
-    return inputs.map(input => examples.map(({ keywords }) => Number(keywords.test(input.toLowerCase()))))
+    return inputs.map(input => {
+      const match = matchTopic(normalize(input))
+      return topics.map(topic => Number(topic === match))
+    })
   },
-  async decide(question: string, sections: Section[]): Promise<Decision> {
-    const normalized = question.toLowerCase()
-    const match = examples.find(item => item.keywords.test(normalized))
+  async decide(question: string, sections: Section[]) {
+    const decision = triage(question)
+    if (decision) return decision
+    const normalized = normalize(question)
+    const match = matchTopic(normalized)
     const target = sections.find(section => section.id === match?.id)
-    if (target) return { kind: 'answer', text: target.body, citationIds: [target.id] }
-    if (question.trim().split(/\s+/).length < 4) {
-      return { kind: 'clarify', text: '¿Qué estabas intentando hacer y qué ocurrió?' }
+    if (target) return answerFrom(target)
+    const category = categoryOf(normalized)
+    const details = normalized.split('aclaracion:').at(-1)!.trim()
+    if (details.split(' ').length < (category === 'otros' ? 4 : 2)) {
+      return clarify()
     }
-    const category = /vpn/i.test(question) ? 'vpn'
-      : /impresora|portátil|monitor|teclado/i.test(question) ? 'equipos'
-        : /contraseña|cuenta|autenticación/i.test(question) ? 'accesos' : 'otros'
-    return { kind: 'ticket', draft: {
-      summary: question.slice(0, 240), category,
-      missing: ['Hora aproximada de la incidencia', 'Mensaje de error, si aparece'],
-    } }
+    return prepareTicket(question, category)
   },
 } satisfies Model

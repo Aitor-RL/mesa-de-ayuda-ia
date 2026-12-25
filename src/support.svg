@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" fill="none">
+  <defs>
+    <linearGradient id="card" x2="1" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#cec2ff"/>
+    </linearGradient>
+    <linearGradient id="bubble" x2="0.5" y2="1">
+      <stop stop-color="#ac8dff"/><stop offset="1" stop-color="#7042dd"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#cab9ff" opacity=".32">
+    <ellipse cx="176" cy="106" rx="162" ry="61" transform="rotate(-16 176 106)"/>
+    <ellipse cx="176" cy="106" rx="162" ry="61" transform="rotate(13 176 106)"/>
+  </g>
+  <g transform="rotate(-10 154 100)">
+    <rect x="95" y="24" width="115" height="152" rx="16" fill="#9482e1"/>
+    <rect x="95" y="19" width="115" height="152" rx="16" fill="url(#card)"/>
+    <path d="M117 48h36" stroke="#674abf" stroke-width="8" stroke-linecap="round"/>
+    <path d="M117 71h68m-68 17h57m-57 17h68m-68 17h36" stroke="#b09ce9" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(8 230 105)">
+    <path d="M190 60h84q17 0 17 17v43q0 17-17 17h-9l-2 23-26-23h-47q-17 0-17-17V77q0-17 17-17Z" fill="url(#bubble)" stroke="#c6a9ff" stroke-width="2"/>
+    <g fill="#fff"><circle cx="209" cy="99" r="6"/><circle cx="232" cy="99" r="6"/><circle cx="255" cy="99" r="6"/></g>
+  </g>
+  <circle cx="97" cy="141" r="26" fill="#81e9ca" stroke="#dbfff6" stroke-width="2"/>
+  <path d="m86 141 8 8 15-17" stroke="#244955" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path fill="#fff" d="m278 11 4 14 14 4-14 4-4 14-4-14-14-4 14-4zm-230 40 3 10 10 3-10 3-3 10-3-10-10-3 10-3zm257 92 2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>
+</svg>

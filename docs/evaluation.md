@@ -2,7 +2,23 @@
 
 Se usaron [24 consultas en español](../scripts/cases.json) y el mismo manual ficticio para todos los modelos. El programa comprueba el tipo de respuesta y, cuando corresponde, la sección citada o la categoría del ticket. La revisión manual compara las respuestas con la información que se pedía y con el fragmento citado.
 
-## Qwen 2.5 7B
+## Versión actual con reglas y Qwen 2.5 7B
+
+| Comprobación | Resultado |
+| --- | ---: |
+| Respuestas con la sección esperada | 12/12 |
+| Respuestas respaldadas tras revisar el contenido | 12/12 |
+| Tickets con la categoría esperada | 7/8 |
+| Aclaraciones ante consultas ambiguas | 4/4 |
+| Latencia p50 / p95 | 391 ms / 471 ms |
+
+El [registro de la ejecución local](evaluation-hybrid.jsonl) recoge los 24 casos. La primera consulta tardó 4,64 s, incluida la carga inicial. Se usaron Ollama 0.40.19, una RTX 3060 y bge-m3 para recuperar los tres fragmentos más cercanos.
+
+Las reglas resolvieron las cuatro aclaraciones y tres derivaciones. Qwen clasificó las otras 17 consultas. Cuando elige una fuente, se devuelve el fragmento original completo. El único fallo fue el buzón compartido que rechaza adjuntos PDF. El sistema pidió una aclaración aunque ya tenía información para derivar el caso a la categoría Otros.
+
+Estos casos se usaron durante el desarrollo. Los resultados sirven para detectar regresiones y no estiman el rendimiento sobre consultas nuevas. La demo pública funciona con reglas y tiene pruebas independientes del modelo local.
+
+## Primera versión con Qwen 2.5 7B
 
 | Comprobación | Resultado |
 | --- | ---: |
@@ -26,4 +42,4 @@ Con ambos modelos descargados y Ollama en ejecución:
 npm.cmd run --silent evaluate
 ```
 
-El comando señala con código 1 que no se alcanzó alguno de los umbrales automáticos. La revisión semántica se hace sobre las respuestas del registro.
+El comando devuelve el código 1 si se obtienen menos de 10 citas esperadas, 7 derivaciones correctas o 3 aclaraciones. Para la revisión manual se compara cada respuesta con el campo `expected` y el texto citado.

@@ -1,8 +1,8 @@
 const source = 'https://github.com/Aitor-RL/mesa-de-ayuda-ia'
 const stages = [
   { title: 'Recuperar contexto', detail: 'bge-m3 convierte las secciones del manual y la consulta en vectores. La API elige las tres secciones más similares.' },
-  { title: 'Decidir con el modelo', detail: 'Qwen 2.5 7B, ejecutado con Ollama, devuelve una respuesta con fuentes, una pregunta de aclaración o un borrador de ticket.' },
-  { title: 'Validar y revisar', detail: 'Zod comprueba el JSON y la API valida los identificadores de las fuentes. Los tickets se guardan en SQLite después de la aprobación humana.' },
+  { title: 'Clasificar la consulta', detail: 'Las reglas detectan mensajes ambiguos y algunas incidencias que requieren soporte. Para el resto, Qwen 2.5 7B elige una sección, pide una aclaración o propone una categoría de ticket.' },
+  { title: 'Validar y revisar', detail: 'Zod valida la decisión. La respuesta muestra el texto del manual y el borrador parte de tu consulta. Solo se guarda en SQLite si lo apruebas.' },
 ]
 
 export function Architecture() {
@@ -25,8 +25,8 @@ export function Architecture() {
           <a href={source}>Ver código e instalación</a>
         </section>
         <section className="surface info">
-          <h2>Resultados con el modelo real</h2>
-          <dl className="metrics"><div><dt>Respuestas con fuente</dt><dd>10/12</dd></div><div><dt>Derivaciones correctas</dt><dd>6/8</dd></div><div><dt>Aclaraciones</dt><dd>2/4</dd></div></dl>
+          <h2>Evaluación local con reglas y Ollama</h2>
+          <dl className="metrics"><div><dt>Respuestas con fuente</dt><dd>12/12</dd></div><div><dt>Derivaciones correctas</dt><dd>7/8</dd></div><div><dt>Aclaraciones</dt><dd>4/4</dd></div></dl>
           <a href={source + '/blob/main/docs/evaluation.md'}>Consultar la evaluación</a>
         </section>
       </div>
