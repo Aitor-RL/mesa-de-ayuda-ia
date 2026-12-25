@@ -85,11 +85,13 @@ dialog p { margin-top: 8px; }
 .metrics { margin: 10px 0; }
 .metrics div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid #eeeaf6; }
 .metrics dd { margin: 0; color: #5138b9; font-weight: 750; white-space: nowrap; }
-@media (max-width: 780px) {
+@media (max-width: 880px) {
   .topbar { flex-wrap: wrap; gap: 8px 15px; padding: 12px 15px; }
   .code-link { order: 1; margin-left: auto; }
   nav { order: 2; flex: 1 0 100%; }
   nav button { padding: 7px 5px; font-size: .82rem; flex: 1 1 auto; line-height: 1.2; }
+}
+@media (max-width: 780px) {
   main { width: calc(100% - 28px); margin-top: 15px; }
   .workspace, .architecture-grid { grid-template-columns: 1fr; gap: 14px; }
   .hero { border-radius: 16px; margin-bottom: 14px; padding: 21px; }

@@ -2,7 +2,15 @@
 
 Asistente de soporte interno en español. Responde citando un manual ficticio, pide aclaraciones cuando falta contexto y prepara tickets editables para que una persona los apruebe.
 
-**[Abrir la demo interactiva](https://aitor-rl.github.io/mesa-de-ayuda-ia/)** · [Evaluación con Ollama](docs/evaluation.md) · [Vídeo de la primera versión](docs/demo.webm)
+**[Comparar las dos versiones](https://aitor-rl.github.io/mesa-de-ayuda-ia/#proyecto)** · [Probar el asistente](https://aitor-rl.github.io/mesa-de-ayuda-ia/) · [Evaluación con Ollama](docs/evaluation.md)
+
+## Del diagnóstico inventado al ticket revisable
+
+¿Qué significa el error X912 de la VPN? El manual no lo explica. En la primera evaluación, Qwen improvisó un diagnóstico. En la segunda, el asistente conservó la consulta y preparó un ticket para soporte.
+
+Usé **Codex** como agente de programación para desarrollar la interfaz y la API, comparar los fallos de dos versiones y añadir pruebas de regresión. El [cambio de diseño](https://github.com/Aitor-RL/mesa-de-ayuda-ia/commit/5e83eb334d6eba08847370f413b49e335e7f2f99) combina reglas con una decisión estructurada del modelo. Si hay una respuesta documentada, se muestra el texto del manual.
+
+La versión inicial superó **19 de 24 comprobaciones automáticas** y la actual, **23 de 24**. El comparador usa los registros originales de las dos ejecuciones locales. En el caso del Wi-Fi, ambas citaron la fuente correcta, pero la primera omitió el paso necesario. La comparación permite revisar ese matiz y probar cada pregunta en la demo con reglas.
 
 ![Mesa de Ayuda IA con ejemplos de VPN, impresora y petición de aclaración](docs/demo.png)
 
@@ -12,7 +20,7 @@ Asistente de soporte interno en español. Responde citando un manual ficticio, p
 2. Si el problema continúa, pulsa **Crear borrador**. Revisa el resumen, la categoría y los datos pendientes.
 3. Aprueba el ticket y abre el **Panel de soporte**. También puedes descartarlo sin guardar nada.
 
-La demo pública usa reglas para consultar las seis secciones del manual. Los tickets se pierden al recargar la página. Para probar Qwen y conservar los tickets en SQLite, ejecuta la versión local. Usa solo datos ficticios.
+La demo pública usa reglas para consultar las seis secciones del manual. Los tickets se pierden al recargar la página. Para probar Qwen y conservar los tickets en SQLite, ejecuta la versión local. Usa solo datos ficticios. También puedes [ver el vídeo de la primera versión](docs/demo.webm).
 
 ## Probar la demo en Windows
 

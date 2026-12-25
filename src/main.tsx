@@ -5,6 +5,8 @@ import type { Draft } from '../server/assistant'
 import { publicDemo, transport } from './transport'
 import type { Answer, Approval, Ticket } from './transport'
 import { Architecture } from './architecture'
+import { Project } from './project'
+import { highlights } from './evaluations'
 import { Manual } from './manual'
 import { prepareTicket } from '../shared/decisions'
 import './style.css'
@@ -15,6 +17,12 @@ const examples = [
   { title: 'Pide aclaración', text: 'No funciona.', icon: '?' },
 ]
 const labels = { accesos: 'Accesos', vpn: 'VPN', equipos: 'Equipos', otros: 'Otros' }
+const views = { chat: 'asistente', tickets: 'soporte', project: 'proyecto', about: 'arquitectura' }
+type View = keyof typeof views
+
+function currentView(): View {
+  return (Object.keys(views) as View[]).find(view => '#' + views[view] === location.hash) ?? 'chat'
+}
 
 function App() {
   const [question, setQuestion] = useState('')
@@ -26,7 +34,8 @@ function App() {
   const [draft, setDraft] = useState<Approval>()
   const [missing, setMissing] = useState('')
   const [tickets, setTickets] = useState<Ticket[]>([])
-  const [tab, setTab] = useState<'chat' | 'tickets' | 'about'>('chat')
+  const [tab, setTab] = useState(currentView)
+  const [selected, setSelected] = useState(highlights[0].index)
   const [demo, setDemo] = useState(publicDemo)
   const [notice, setNotice] = useState('')
   const [clarification, setClarification] = useState('')
@@ -34,6 +43,11 @@ function App() {
   const remaining = Math.max(0, 2000 - (clarification ? clarification.length + '\nAclaración: '.length : 0))
   const latest = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
+
+  function navigate(view: View) {
+    location.hash = views[view]
+    setTab(view)
+  }
 
   async function loadTickets() {
     try {
@@ -47,6 +61,9 @@ function App() {
   useEffect(() => {
     void loadTickets()
     void transport.mode().then(mode => setDemo(mode.demo)).catch(() => {})
+    function syncTab() { setTab(currentView()) }
+    window.addEventListener('hashchange', syncTab)
+    return () => window.removeEventListener('hashchange', syncTab)
   }, [])
 
   useEffect(() => {
@@ -66,11 +83,9 @@ function App() {
     review({ ...prepareTicket(input, category).draft, approvalId: crypto.randomUUID() })
   }
 
-  async function ask(event: FormEvent) {
-    event.preventDefault()
-    if (!question.trim() || question.length > remaining || pending || draft) return
-    const input = question.trim()
-    const combined = clarification ? clarification + '\nAclaración: ' + input : input
+  async function ask(input: string, context: string) {
+    const combined = context ? context + '\nAclaración: ' + input : input
+    if (!input || combined.length > 2000 || pending || draft) return
     setPending(true)
     setError('')
     setNotice('')
@@ -85,6 +100,15 @@ function App() {
     } finally {
       setPending(false)
     }
+  }
+
+  const blocked = pending || !!draft || !!question.trim()
+  function tryCase(input: string) {
+    navigate('chat')
+    if (blocked) return
+    setQuestion(input)
+    setClarification('')
+    void ask(input, '')
   }
 
   async function approve(event: FormEvent) {
@@ -118,16 +142,18 @@ function App() {
   return <div className="shell">
     {manual !== undefined && <Manual selected={manual} onClose={() => setManual(undefined)} />}
     <header className="topbar">
-      <button className="brand" onClick={() => setTab('chat')}><span className="mark" aria-hidden="true">✦</span> Mesa de Ayuda IA</button>
+      <button className="brand" onClick={() => navigate('chat')}><span className="mark" aria-hidden="true">✦</span> Mesa de Ayuda IA</button>
       <nav aria-label="Navegación">
-        <button aria-pressed={tab === 'chat'} onClick={() => setTab('chat')}>Asistente</button>
-        <button aria-pressed={tab === 'tickets'} onClick={() => { setTab('tickets'); void loadTickets() }}>Panel de soporte</button>
-        <button aria-pressed={tab === 'about'} onClick={() => setTab('about')}>Cómo funciona</button>
+        <button aria-pressed={tab === 'chat'} onClick={() => navigate('chat')}>Asistente</button>
+        <button aria-pressed={tab === 'tickets'} onClick={() => { navigate('tickets'); void loadTickets() }}>Panel de soporte</button>
+        <button aria-pressed={tab === 'project'} onClick={() => navigate('project')}>El proyecto</button>
+        <button aria-pressed={tab === 'about'} onClick={() => navigate('about')}>Cómo funciona</button>
       </nav>
       <a className="code-link" href="https://github.com/Aitor-RL/mesa-de-ayuda-ia">GitHub</a>
     </header>
     <main>
-      {tab === 'about' ? <Architecture /> : tab === 'chat' ? <>
+      {tab === 'project' ? <Project selected={selected} onSelect={setSelected} onTry={tryCase} blocked={blocked} demo={demo} />
+        : tab === 'about' ? <Architecture /> : tab === 'chat' ? <>
         <header className="hero intro">
           {demo && <div className="banner">Demo interactiva · Respuestas simuladas</div>}
           <h1>Soporte interno<span>.</span></h1>
@@ -173,8 +199,8 @@ function App() {
             </fieldset>
           </form>}
           {error && <p className="error" role="alert">{error}</p>}
-          {notice && <p className="notice" role="status">{notice} <button onClick={() => setTab('tickets')}>Ver en el panel</button></p>}
-          {!draft && <form className="composer" onSubmit={ask}>
+          {notice && <p className="notice" role="status">{notice} <button onClick={() => navigate('tickets')}>Ver en el panel</button></p>}
+          {!draft && <form className="composer" onSubmit={event => { event.preventDefault(); void ask(question.trim(), clarification) }}>
             <label htmlFor="question">{clarification ? 'Añade la aclaración' : 'Tu consulta'}</label>
             <div><textarea ref={composer} id="question" rows={2} maxLength={remaining} placeholder="Describe qué ocurre…" value={question} onChange={event => setQuestion(event.target.value)} disabled={pending || !remaining}
               onKeyDown={event => {
